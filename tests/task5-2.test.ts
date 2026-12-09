@@ -69,4 +69,64 @@ describe('Временное сообщение', () => {
 
   // Задание 2: добавьте собственные тесты, руководствуясь контрактом README.
   // Не меняйте тесты-образцы. Сначала запускайте свои тесты на исходном модуле.
+  it('Т2: не очищает сообщение до истечения интервала и очищает ровно на границе', () => {
+    vi.useFakeTimers();
+    const texts: string[] = [];
+    const message = createTemporaryMessage(3000, text => texts.push(text));
+
+    message.show(new Error('Ошибка сохранения'));
+    vi.advanceTimersByTime(2999);
+    expect(texts).toEqual(['Ошибка сохранения']);
+
+    vi.advanceTimersByTime(1);
+    expect(texts).toEqual(['Ошибка сохранения', '']);
+  });
+
+  it('Т3: при повторном показе даёт новому сообщению полный интервал', () => {
+    vi.useFakeTimers();
+    const texts: string[] = [];
+    const message = createTemporaryMessage(2000, text => texts.push(text));
+
+    message.show(new Error('Первая'));
+    vi.advanceTimersByTime(1200);
+
+    message.show(new Error('Вторая'));
+    expect(texts).toEqual(['Первая', 'Вторая']);
+
+    vi.advanceTimersByTime(800);
+    expect(texts).toEqual(['Первая', 'Вторая']);
+
+    vi.advanceTimersByTime(1199);
+    expect(texts).toEqual(['Первая', 'Вторая']);
+
+    vi.advanceTimersByTime(1);
+    expect(texts).toEqual(['Первая', 'Вторая', '']);
+  });
+
+  it('Т4: публикует «Неизвестная ошибка», если передан не Error', () => {
+    vi.useFakeTimers();
+    const texts: string[] = [];
+    const message = createTemporaryMessage(1500, text => texts.push(text));
+
+    message.show('что-то пошло не так');
+    expect(texts).toEqual(['Неизвестная ошибка']);
+
+    vi.advanceTimersByTime(1500);
+    expect(texts).toEqual(['Неизвестная ошибка', '']);
+  });
+
+  it('Т5: clear() сразу очищает сообщение и отменяет старый таймер', () => {
+    vi.useFakeTimers();
+    const texts: string[] = [];
+    const message = createTemporaryMessage(2500, text => texts.push(text));
+
+    message.show(new Error('Временная'));
+    vi.advanceTimersByTime(1000);
+
+    message.clear();
+    expect(texts).toEqual(['Временная', '']);
+
+    vi.advanceTimersByTime(2500);
+    expect(texts).toEqual(['Временная', '']);
+  });
 });
